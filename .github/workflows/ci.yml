@@ -1,7 +1,9 @@
 name: CI
 
+# build-and-test は macOS の runner を 5 分以上使うため PR の push では動かさない。
+# 次の行の印がある workflow は、auto-merge-pr.sh がマージの前に PR の head で起動して成功を確かめる。
+# dispatch-before-merge: paths-ignore=\.md$
 on:
-  pull_request:
   push:
     branches:
       - main

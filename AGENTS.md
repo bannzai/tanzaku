@@ -11,7 +11,7 @@
 
 | 確認すること | 既定の実行先 (public リポジトリ) | private / internal に変わった場合 |
 | --- | --- | --- |
-| ビルドとユニットテスト | GitHub Actions の `.github/workflows/ci.yml` (`macos-26` ランナーで `make build-macos`・`make build-ios`・`make test`)。ブランチを push し、`gh pr checks <PR 番号>` と失敗時の `gh run view <run ID> --log-failed` で結果を見る | GitHub-hosted の macOS ランナーが課金対象になるため、Devin の macOS セッション (`/devin-macos-e2e` skill) で行う |
+| ビルドとユニットテスト | GitHub Actions の `.github/workflows/ci.yml` (`macos-26` ランナーで `make build-macos`・`make build-ios`・`make test`)。PR の push では動かないため、ブランチを push して `gh workflow run ci.yml --ref <ブランチ>` で起動し、`gh run list --workflow ci.yml --branch <ブランチ> --event workflow_dispatch --limit 1` で run を特定して `gh run view <run ID>` と失敗時の `gh run view <run ID> --log-failed` で結果を見る。マージの前には `auto-merge-pr.sh` が PR の head で起動して成功を確かめる | GitHub-hosted の macOS ランナーが課金対象になるため、Devin の macOS セッション (`/devin-macos-e2e` skill) で行う |
 | macOS アプリの画面・挙動 | simtunnel (`/macos-simtunnel` skill)。GitHub Actions の macOS ランナーのデスクトップでアプリを動かし、tailnet 経由で操作・撮影する | Devin の macOS セッション (`/devin-macos-e2e` skill) |
 | iOS アプリの画面・挙動 | simtunnel (`/ios-simulator` skill)。GitHub Actions の macOS ランナーの iOS Simulator でアプリを動かし、tailnet 経由で操作・撮影する | Devin の macOS セッション (`/devin-macos-e2e` skill) |
 | 公開サイト (`docs/` の LP・法務ドキュメント) の表示 | webtunnel (`/webtunnel` skill)。GitHub Actions の Linux ランナーの Chromium で `docs/` を開く | 同じ (webtunnel は caller リポジトリの visibility を問わない) |
