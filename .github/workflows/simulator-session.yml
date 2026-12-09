@@ -33,8 +33,8 @@ jobs:
     permissions:
       id-token: write # Tailscale はランナーを OIDC で認証する
       contents: read
-    # simtunnel にはリリースタグが無いため main の commit で固定する (macos-app-session.yml と同じ commit)。
-    uses: bannzai/simtunnel/.github/workflows/session.yml@bcd45174e03f11dcb156c315ae1d8adad788a298 # main 2026-10-29
+    # simtunnel にはリリースタグが無いため main の commit で固定する。
+    uses: bannzai/simtunnel/.github/workflows/session.yml@e2bcf5492bde278d0def4c5fe317802b74e7ba1d # main 2026-12-09
     with:
       session: ${{ inputs.session }}
       device: ${{ inputs.device }}
