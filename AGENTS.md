@@ -7,26 +7,30 @@
 
 ## 検証方法
 
-開発者のローカル Mac の負荷を避けるため、ビルド・テスト・画面の確認は外部のマシンで行う。ローカルでの `xcodebuild` やアプリの起動は既定にしない。issue や手順書にローカル前提の記述 (`make build-macos`、アプリの起動手順) があっても、それだけではローカルで実行する理由にしない。
+ビルド・テスト・Simulator・ブラウザ・macOS アプリをどのマシンで動かすかは、このリポジトリでは決めず、ユーザー設定 (`~/.claude/CLAUDE.md` と、verify skill `~/.claude/skills/verify/SKILL.md` の「実行場所の判定」、ios-simulator skill `~/.claude/skills/ios-simulator/SKILL.md` の Phase 1、macos-simtunnel skill `~/.claude/skills/macos-simtunnel/SKILL.md` の Phase 1) に従う。下は、このリポジトリに固有の入口だけを書く。
 
-| 確認すること | 既定の実行先 (public リポジトリ) | private / internal に変わった場合 |
-| --- | --- | --- |
-| ビルドとユニットテスト | GitHub Actions の `.github/workflows/ci.yml` (`macos-26` ランナーで `make build-macos`・`make build-ios`・`make test`)。PR の push では動かないため、ブランチを push して `gh workflow run ci.yml --ref <ブランチ>` で起動し、このコマンドが出力する run の URL の末尾の ID で `gh run view <run ID>` と失敗時の `gh run view <run ID> --log-failed` で結果を見る。マージの前には `auto-merge-pr.sh` が PR の head で起動して成功を確かめる | GitHub-hosted の macOS ランナーが課金対象になるため、Devin の macOS セッション (`/devin-macos-e2e` skill) で行う |
-| macOS アプリの画面・挙動 | simtunnel (`/macos-simtunnel` skill)。GitHub Actions の macOS ランナーのデスクトップでアプリを動かし、tailnet 経由で操作・撮影する | Devin の macOS セッション (`/devin-macos-e2e` skill) |
-| iOS アプリの画面・挙動 | simtunnel (`/ios-simulator` skill)。GitHub Actions の macOS ランナーの iOS Simulator でアプリを動かし、tailnet 経由で操作・撮影する | Devin の macOS セッション (`/devin-macos-e2e` skill) |
-| 公開サイト (`docs/` の LP・法務ドキュメント) の表示 | webtunnel (`/webtunnel` skill)。GitHub Actions の Linux ランナーの Chromium で `docs/` を開く | 同じ (webtunnel は caller リポジトリの visibility を問わない) |
+| 使う時 | 入口 |
+| --- | --- |
+| GitHub Actions でビルドとユニットテストを流す時 | `.github/workflows/ci.yml` (`macos-26` ランナーで `make build-macos`・`make build-ios`・`make test`)。PR の push では動かないため、ブランチを push して `gh workflow run ci.yml --ref <ブランチ>` で起動し、このコマンドが出力する run の URL の末尾の ID で `gh run view <run ID>` と失敗時の `gh run view <run ID> --log-failed` で結果を見る。マージの前には `auto-merge-pr.sh` が PR の head で起動して成功を確かめる |
+| simtunnel で macOS アプリの画面・挙動を確かめる時 | `/macos-simtunnel` skill。GitHub Actions の macOS ランナーのデスクトップでアプリを動かし、tailnet 経由で操作・撮影する (起動の手順は「画面の確認」) |
+| simtunnel で iOS アプリの画面・挙動を確かめる時 | `/ios-simulator` skill。GitHub Actions の macOS ランナーの iOS Simulator でアプリを動かし、tailnet 経由で操作・撮影する (起動の手順は「画面の確認」) |
+| webtunnel で公開サイト (`docs/` の LP・法務ドキュメント) の表示を確かめる時 | `/webtunnel` skill。GitHub Actions の Linux ランナーの Chromium で `docs/` を開く (起動の手順は「画面の確認」) |
+
+リポジトリが private / internal に変わった場合は、GitHub-hosted の macOS ランナーが課金対象になるため、CI の macOS ランナーと simtunnel を使わない。webtunnel は caller リポジトリの visibility を問わない。Devin の macOS セッションを使う時の入口は `/devin-macos-e2e` skill。
+
+GitHub Actions のランナー (CI・simtunnel・webtunnel) では確かめられない項目: Touch ID の実機認証、ローカルにしか無い Claude Code / Claude Desktop からの MCP 接続、アクセシビリティ権限を与えた状態の貼り付け。
 
 ### Makefile
 
 | コマンド | 内容 |
 | --- | --- |
-| `make` (= `make macos`) | Release ビルドを `/Applications/Tanzaku.app` に配置する。引数なしの `make` の実行対象で、開発者が手で動作確認する時の入口 (検査・テストは含めず CI が行う)。agent の検証手段ではない |
+| `make` (= `make macos`) | Release ビルドを `/Applications/Tanzaku.app` に配置する。引数なしの `make` の実行対象で、開発者が手で動作確認する時の入口 (検査・テストは含めない)。開発者が普段使う `/Applications/Tanzaku.app` を消して置き換える (`Makefile` の `macos` target) ため、agent の検証には使わない |
 | `make build-macos` | macOS アプリのビルド (`-derivedDataPath tmp/DerivedData`) |
 | `make build-ios` | iOS アプリのシミュレータ向けのビルド |
 | `make test` | `scripts/ios/resolve_device.sh` のテストと、macOS アプリ・iOS アプリ (iPhone 17 のシミュレータ。`IOS_TEST_DESTINATION` で変えられる)・`TanzakuKit` のユニットテスト (Swift Testing) |
 | `make verify` | `build-macos`・`build-ios`・`test` を順に実行する (CI の `.github/workflows/ci.yml` と同じ検査) |
-| `make macos-debug` | Debug ビルドを `/Applications/Tanzaku.app` に上書き配置する。開発者メニュー (見本データの削除等) のような Debug ビルドにしか無い操作を普段使いのデータに対して行う時の一時的な手段で、終わったら `make macos` で Release に戻す。agent の検証手段ではない |
-| `make ios-device` | つないだ iPhone に iOS アプリ (キーボード・共有の拡張を含む) の Debug ビルドを入れる。接続中の実機が 1 台ならそれに入れ、0 台・2 台以上の時は止まる。`DEVICE=<UDID か名前>` で入れる先を指定できる。起動はしない。`make macos` と同じく開発者が手で動作確認する時の入口で、agent の検証手段ではない |
+| `make macos-debug` | Debug ビルドを `/Applications/Tanzaku.app` に上書き配置する。開発者メニュー (見本データの削除等) のような Debug ビルドにしか無い操作を普段使いのデータに対して行う時の一時的な手段で、終わったら `make macos` で Release に戻す。開発者が普段使う `/Applications/Tanzaku.app` とそのデータに対して動くため、agent の検証には使わない |
+| `make ios-device` | つないだ iPhone に iOS アプリ (キーボード・共有の拡張を含む) の Debug ビルドを入れる。接続中の実機が 1 台ならそれに入れ、0 台・2 台以上の時は止まる。`DEVICE=<UDID か名前>` で入れる先を指定できる。起動はしない。開発者が手で動作確認する時の入口で、開発者の iPhone のアプリを置き換えるため、agent の検証には使わない |
 | `make dmg` | Developer ID で署名・公証・staple した Mac 版の DMG を `tmp/distribution/Tanzaku-<版>.dmg` に作る (「Mac 版のリリース」) |
 | `make clean` | `tmp/DerivedData` を消す |
 
@@ -34,21 +38,16 @@ CI はランナーに署名 ID が無いため `SIGNING_FLAGS` を ad-hoc 署名
 
 ### 画面の確認
 
+simtunnel・webtunnel を使う時の入口:
+
 - 検証するブランチを先に push する。セッションは `--ref` のブランチの push 済みの先端をビルドし、`--ref` を省くと `main` をビルドする
 - macOS アプリ: `SIMTUNNEL_REPO=bannzai/tanzaku SIMTUNNEL_WORKFLOW=macos-app-session.yml ~/ghq/github.com/bannzai/simtunnel/local/simtunnel up <セッション名> --ref <ブランチ> --wait` で `.github/workflows/macos-app-session.yml` を起動し、`/macos-simtunnel` skill の `scripts/macos-wda.sh` で操作・撮影する。runner には署名 ID が無いため `DebugUnsigned` 構成 (署名しない Debug) をビルドする
-- iOS アプリ: `SIMTUNNEL_REPO=bannzai/tanzaku ~/ghq/github.com/bannzai/simtunnel/local/simtunnel up <セッション名> --ref <ブランチ> --device <デバイス名> --wait` で `.github/workflows/simulator-session.yml` を起動し、`/ios-simulator` skill の `scripts/ios-wda.sh --session <セッション名>` で操作・撮影する。iPhone は既定の `iPhone 17`、iPad は `--device 'iPad Pro 11-inch (M5)'` を渡す。runner には署名 ID が無いため `DebugUnsigned` 構成をビルドする。ローカル sim-boot に倒してよい条件は `/ios-simulator` skill Phase 1 に従い、倒した理由を完了報告に書く
+- iOS アプリ: `SIMTUNNEL_REPO=bannzai/tanzaku ~/ghq/github.com/bannzai/simtunnel/local/simtunnel up <セッション名> --ref <ブランチ> --device <デバイス名> --wait` で `.github/workflows/simulator-session.yml` を起動し、`/ios-simulator` skill の `scripts/ios-wda.sh --session <セッション名>` で操作・撮影する。iPhone は既定の `iPhone 17`、iPad は `--device 'iPad Pro 11-inch (M5)'` を渡す。runner には署名 ID が無いため `DebugUnsigned` 構成をビルドする
 - 公開サイト: `WEBTUNNEL_REPO=bannzai/tanzaku ~/ghq/github.com/bannzai/webtunnel/local/webtunnel up <セッション名> --ref <ブランチ> --wait` で `.github/workflows/browser-session.yml` を起動し、`/webtunnel` skill の手順で agent-browser から操作・撮影する
 - セッション名は `tanzaku-<worktree 名>` (macOS アプリは末尾に `-mac`、iOS アプリは `-ios`、公開サイトは `-web`)。セッション名は tailnet のホスト名になり、別リポジトリのセッションと衝突させない
 - 確認が終わったら `up` と同じ環境変数で `down <セッション名>` を実行して閉じる。macOS ランナーの並列数は CI と共有する
 - 到達しにくい状態 (課金状態・大量のスニペット・認証の失敗) は Debug ビルドの開発者メニューで作る。iOS アプリの開発者メニューは一覧の右上のメニューにあり、見本のスニペットの投入・全削除・ライトとダークの切り替えを持つ。ロケールの切り替えのように起動前に効かせる設定は `macos-wda.sh session` / `ios-wda.sh launch` の `--arg` (例: `--arg -AppleLanguages --arg '(ja)'`) で渡す
-
-### ローカルで実行してよい場合
-
-次のどれかに当たり、GitHub Actions (CI・simtunnel・webtunnel) では確認が成立しない時だけローカルでビルド・起動する。当たる時も、実行の直前に CPU 使用率を `top -l 2 -n 0 -s 1` の 2 回目の `CPU usage` の行で確かめ、idle が 50% 未満なら実行せず、負荷が下がるのを待つか外部のマシンで確認できる方法に切り替える。この Mac は他のプロジェクトの作業者・Simulator と CPU を分け合っており、idle が半分を切った状態で `xcodebuild` やアプリの起動を足すと開発者の操作が止まるため (2026-09-28 に load average 125 の状態で bannzai から指摘を受けた)。ローカルで実行した時は、当たった理由と実行直前の idle を完了報告に書く。
-
-- 外部のマシンで確認が成立しない (Touch ID の実機認証、ローカルにしか無い Claude Code / Claude Desktop からの MCP 接続、アクセシビリティ権限を与えた状態の貼り付け)
-- simtunnel / webtunnel の導入が完了していない (Secrets の `TS_OIDC_CLIENT_ID` / `TS_OIDC_AUDIENCE` が未登録)、tailnet に接続できない、macOS ランナーの並列上限に達している
-- private / internal のリポジトリで Devin が使えない・使用量が尽きた
+- simtunnel / webtunnel は Secrets の `TS_OIDC_CLIENT_ID` / `TS_OIDC_AUDIENCE` の登録が要る
 
 ## Mac 版のリリース
 
@@ -60,7 +59,7 @@ Mac 版は Developer ID で署名・公証した DMG を GitHub Releases に置�
 - provisioning profile: アプリは iCloud (CloudKit) と push の entitlement を持つため、`scripts/macos/install_developer_id_profile.rb` が App Store Connect API で Developer ID 用の profile「Tanzaku Developer ID」を用意して署名に使う。App ID `com.bannzai.tanzaku` の capability を変えて profile が無効になった時はスクリプトが止まるため、`ASC_API_KEY_*` を環境変数に入れて `ruby scripts/macos/install_developer_id_profile.rb --certificate-sha1 <証明書の SHA-1> --recreate` で作り直す (SHA-1 は `security find-identity -v -p codesigning` の Developer ID Application の行)
 - 版を出す前に、CloudKit の開発の環境のスキーマを本番へ反映する (`documents/data-model.md`「CloudKit のスキーマ」)。Developer ID の版は本番の環境を使う
 - Sparkle の秘密鍵は bannzai の Mac のログインキーチェーンの Sparkle の account `tanzaku` にある。失うと配布済みのアプリへ更新を届けられなくなる (アプリは `SUPublicEDKey` と対の鍵で署名した更新しか受け入れない) ため消さない
-- ローカルで DMG を作る: `ASC_API_KEY_*` を環境変数に入れ、キーチェーンにチームの Developer ID Application の証明書がある Mac で `make dmg`。ローカルでのビルドの条件は「ローカルで実行してよい場合」に従う
+- ローカルで DMG を作る: `ASC_API_KEY_*` を環境変数に入れ、キーチェーンにチームの Developer ID Application の証明書がある Mac で `make dmg`
 
 ## Xcode プロジェクト
 
