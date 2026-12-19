@@ -16,7 +16,7 @@
 | simtunnel で iOS アプリの画面・挙動を確かめる時 | `/ios-simulator` skill。GitHub Actions の macOS ランナーの iOS Simulator でアプリを動かし、tailnet 経由で操作・撮影する (起動の手順は「画面の確認」) |
 | webtunnel で公開サイト (`docs/` の LP・法務ドキュメント) の表示を確かめる時 | `/webtunnel` skill。GitHub Actions の Linux ランナーの Chromium で `docs/` を開く (起動の手順は「画面の確認」) |
 
-リポジトリが private / internal に変わった場合は、GitHub-hosted の macOS ランナーが課金対象になるため、CI の macOS ランナーと simtunnel を使わず、Devin の macOS セッション (`/devin-macos-e2e` skill) で確かめる。webtunnel は caller リポジトリの visibility を問わない。
+リポジトリが private / internal に変わった場合は、GitHub-hosted の macOS ランナーが課金対象になるため、CI の macOS ランナーと simtunnel を使わない。webtunnel は caller リポジトリの visibility を問わない。Devin の macOS セッションを使う時の入口は `/devin-macos-e2e` skill。
 
 GitHub Actions のランナー (CI・simtunnel・webtunnel) では確かめられない項目: Touch ID の実機認証、ローカルにしか無い Claude Code / Claude Desktop からの MCP 接続、アクセシビリティ権限を与えた状態の貼り付け。
 
@@ -24,12 +24,12 @@ GitHub Actions のランナー (CI・simtunnel・webtunnel) では確かめら�
 
 | コマンド | 内容 |
 | --- | --- |
-| `make` (= `make macos`) | Release ビルドを `/Applications/Tanzaku.app` に配置する。引数なしの `make` の実行対象で、開発者が手で動作確認する時の入口 (検査・テストは含めない)。開発者が普段使う `/Applications/Tanzaku.app` を置き換えるため、agent の検証手段ではない |
+| `make` (= `make macos`) | Release ビルドを `/Applications/Tanzaku.app` に配置する。引数なしの `make` の実行対象で、開発者が手で動作確認する時の入口 (検査・テストは含めない) |
 | `make build-macos` | macOS アプリのビルド (`-derivedDataPath tmp/DerivedData`) |
 | `make build-ios` | iOS アプリのシミュレータ向けのビルド |
 | `make test` | `scripts/ios/resolve_device.sh` のテストと、macOS アプリ・iOS アプリ (iPhone 17 のシミュレータ。`IOS_TEST_DESTINATION` で変えられる)・`TanzakuKit` のユニットテスト (Swift Testing) |
 | `make verify` | `build-macos`・`build-ios`・`test` を順に実行する (CI の `.github/workflows/ci.yml` と同じ検査) |
-| `make macos-debug` | Debug ビルドを `/Applications/Tanzaku.app` に上書き配置する。開発者メニュー (見本データの削除等) のような Debug ビルドにしか無い操作を普段使いのデータに対して行う時の一時的な手段で、終わったら `make macos` で Release に戻す。開発者が普段使う `/Applications/Tanzaku.app` とそのデータに対して動くため、agent の検証手段ではない |
+| `make macos-debug` | Debug ビルドを `/Applications/Tanzaku.app` に上書き配置する。開発者メニュー (見本データの削除等) のような Debug ビルドにしか無い操作を普段使いのデータに対して行う時の一時的な手段で、終わったら `make macos` で Release に戻す |
 | `make ios-device` | つないだ iPhone に iOS アプリ (キーボード・共有の拡張を含む) の Debug ビルドを入れる。接続中の実機が 1 台ならそれに入れ、0 台・2 台以上の時は止まる。`DEVICE=<UDID か名前>` で入れる先を指定できる。起動はしない。開発者が手で動作確認する時の入口 |
 | `make dmg` | Developer ID で署名・公証・staple した Mac 版の DMG を `tmp/distribution/Tanzaku-<版>.dmg` に作る (「Mac 版のリリース」) |
 | `make clean` | `tmp/DerivedData` を消す |
@@ -47,7 +47,7 @@ simtunnel・webtunnel を使う時の入口:
 - セッション名は `tanzaku-<worktree 名>` (macOS アプリは末尾に `-mac`、iOS アプリは `-ios`、公開サイトは `-web`)。セッション名は tailnet のホスト名になり、別リポジトリのセッションと衝突させない
 - 確認が終わったら `up` と同じ環境変数で `down <セッション名>` を実行して閉じる。macOS ランナーの並列数は CI と共有する
 - 到達しにくい状態 (課金状態・大量のスニペット・認証の失敗) は Debug ビルドの開発者メニューで作る。iOS アプリの開発者メニューは一覧の右上のメニューにあり、見本のスニペットの投入・全削除・ライトとダークの切り替えを持つ。ロケールの切り替えのように起動前に効かせる設定は `macos-wda.sh session` / `ios-wda.sh launch` の `--arg` (例: `--arg -AppleLanguages --arg '(ja)'`) で渡す
-- `gh secret list -R bannzai/tanzaku` に `TS_OIDC_CLIENT_ID` と `TS_OIDC_AUDIENCE` が無い間は、セッションが Tailscale の認証で失敗する
+- simtunnel / webtunnel は Secrets の `TS_OIDC_CLIENT_ID` / `TS_OIDC_AUDIENCE` の登録が要る
 
 ## Mac 版のリリース
 

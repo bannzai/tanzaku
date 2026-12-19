@@ -89,7 +89,7 @@ ios-device:
 	xcrun devicectl device install app --device "$$udid" $(IOS_DEVICE_APP) && \
 	echo "起動するには: xcrun devicectl device process launch --device $$udid com.bannzai.tanzaku"
 
-# 引数なしの make で macos を実行する (人が手で動作確認するための入口。検査・テストは CI が行う)
+# 引数なしの make で macos を実行する (人が手で動作確認するための入口。検査・テストは含めない)
 .DEFAULT_GOAL := macos
 
 .PHONY: verify
